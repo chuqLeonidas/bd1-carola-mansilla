@@ -1,9 +1,11 @@
 "use client";
 
 import { KeyboardEvent, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Calendar,
   LayoutDashboard,
+  LogOut,
   ShoppingBag,
   Users,
 } from "lucide-react";
@@ -28,6 +30,7 @@ const TABS: TabDef[] = [
 ];
 
 export function ConsultorioShell() {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabId>("resumen");
   const [ventaPreset, setVentaPreset] = useState<{
     id_cliente: number;
@@ -36,7 +39,18 @@ export function ConsultorioShell() {
   const [dbStatus, setDbStatus] = useState<"checking" | "connected" | "error">(
     "checking"
   );
+  const [loggingOut, setLoggingOut] = useState(false);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      router.replace("/login");
+      router.refresh();
+    }
+  };
 
   const selectTab = (tabId: TabId) => {
     if (tabId !== "ventas") {
@@ -49,6 +63,17 @@ export function ConsultorioShell() {
     setVentaPreset({ id_cliente: idCliente, id_sesion: idSesion });
     setActiveTab("ventas");
   };
+
+  useEffect(() => {
+    const onUnauthorized = () => {
+      router.replace("/login");
+      router.refresh();
+    };
+    window.addEventListener("auth:unauthorized", onUnauthorized);
+    return () => {
+      window.removeEventListener("auth:unauthorized", onUnauthorized);
+    };
+  }, [router]);
 
   useEffect(() => {
     let active = true;
@@ -151,7 +176,7 @@ export function ConsultorioShell() {
           </nav>
         </div>
 
-        <div className="border-t border-white/10 px-5 py-4">
+        <div className="border-t border-white/10 px-5 py-4 space-y-3">
           <div className="flex items-center justify-between text-xs">
             <span className="text-[#A8A29E]">PostgreSQL</span>
             <span className="inline-flex items-center gap-1.5 font-medium text-[#E7E5E4]">
@@ -172,6 +197,16 @@ export function ConsultorioShell() {
                   : "Sin conexión"}
             </span>
           </div>
+
+          <button
+            type="button"
+            disabled={loggingOut}
+            onClick={() => void handleLogout()}
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-[#E7E5E4] hover:bg-white/10 hover:text-white disabled:opacity-50 transition-colors"
+          >
+            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{loggingOut ? "Saliendo..." : "Cerrar sesión"}</span>
+          </button>
         </div>
       </aside>
 
@@ -186,23 +221,35 @@ export function ConsultorioShell() {
               Gestión de Consultorio
             </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-xs text-[#E7E5E4]">
-            <span
-              aria-hidden="true"
-              className={`h-2 w-2 rounded-full ${
-                dbStatus === "connected"
-                  ? "bg-emerald-400"
-                  : dbStatus === "checking"
-                    ? "bg-amber-400"
-                    : "bg-red-400"
-              }`}
-            />
-            {dbStatus === "connected"
-              ? "Conectado"
-              : dbStatus === "checking"
-                ? "Conectando"
-                : "Sin conexión"}
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="inline-flex items-center gap-1.5 text-xs text-[#E7E5E4]">
+              <span
+                aria-hidden="true"
+                className={`h-2 w-2 rounded-full ${
+                  dbStatus === "connected"
+                    ? "bg-emerald-400"
+                    : dbStatus === "checking"
+                      ? "bg-amber-400"
+                      : "bg-red-400"
+                }`}
+              />
+              {dbStatus === "connected"
+                ? "Conectado"
+                : dbStatus === "checking"
+                  ? "Conectando"
+                  : "Sin conexión"}
+            </span>
+            <button
+              type="button"
+              disabled={loggingOut}
+              onClick={() => void handleLogout()}
+              aria-label="Cerrar sesión"
+              className="inline-flex items-center gap-1 rounded-md border border-white/15 px-2.5 py-1 text-xs text-[#E7E5E4] hover:bg-white/10"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Salir</span>
+            </button>
+          </div>
         </div>
 
         <nav

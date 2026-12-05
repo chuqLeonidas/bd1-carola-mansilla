@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { pgErrorResponse } from "@/lib/pg-error";
+import { requireAdminSession, verifySameOrigin } from "@/lib/auth";
 
 function emptyToNull(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -12,6 +13,14 @@ export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json(
+      { error: "Solicitud rechazada por origen inválido." },
+      { status: 403 }
+    );
+  }
+  const auth = await requireAdminSession();
+  if (!auth.ok) return auth.response;
   try {
     const { id } = await context.params;
     const idCliente = Number(id);
@@ -78,9 +87,17 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json(
+      { error: "Solicitud rechazada por origen inválido." },
+      { status: 403 }
+    );
+  }
+  const auth = await requireAdminSession();
+  if (!auth.ok) return auth.response;
   try {
     const { id } = await context.params;
     const idCliente = Number(id);

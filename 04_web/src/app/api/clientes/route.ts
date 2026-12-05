@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse, connection } from "next/server";
 import { query } from "@/lib/db";
 import { pgErrorResponse } from "@/lib/pg-error";
+import { requireAdminSession, verifySameOrigin } from "@/lib/auth";
 
 function emptyToNull(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -10,6 +11,8 @@ function emptyToNull(value: unknown): string | null {
 
 export async function GET(request: NextRequest) {
   await connection();
+  const auth = await requireAdminSession();
+  if (!auth.ok) return auth.response;
   try {
     const q = request.nextUrl.searchParams.get("q")?.trim() ?? "";
 
@@ -54,6 +57,14 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json(
+      { error: "Solicitud rechazada por origen inválido." },
+      { status: 403 }
+    );
+  }
+  const auth = await requireAdminSession();
+  if (!auth.ok) return auth.response;
   try {
     const body = await request.json();
     const nombre = emptyToNull(body.nombre);

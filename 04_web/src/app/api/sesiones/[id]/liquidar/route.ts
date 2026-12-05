@@ -1,11 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withTransaction } from "@/lib/db";
 import { pgErrorResponse } from "@/lib/pg-error";
+import { requireAdminSession, verifySameOrigin } from "@/lib/auth";
 
 export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json(
+      { error: "Solicitud rechazada por origen inválido." },
+      { status: 403 }
+    );
+  }
+  const auth = await requireAdminSession();
+  if (!auth.ok) return auth.response;
   try {
     const { id } = await context.params;
     const idSesion = Number(id);

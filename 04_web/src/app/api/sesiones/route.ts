@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse, connection } from "next/server";
 import { query, withTransaction } from "@/lib/db";
 import { pgErrorResponse } from "@/lib/pg-error";
+import { requireAdminSession, verifySameOrigin } from "@/lib/auth";
 
 export async function GET() {
   await connection();
+  const auth = await requireAdminSession();
+  if (!auth.ok) return auth.response;
   try {
     const result = await query(
       `
@@ -29,6 +32,14 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json(
+      { error: "Solicitud rechazada por origen inválido." },
+      { status: 403 }
+    );
+  }
+  const auth = await requireAdminSession();
+  if (!auth.ok) return auth.response;
   try {
     const body = await request.json();
     const idCliente =

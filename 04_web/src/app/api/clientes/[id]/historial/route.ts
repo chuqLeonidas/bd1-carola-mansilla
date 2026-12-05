@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse, connection } from "next/server";
 import { query } from "@/lib/db";
 import { pgErrorResponse } from "@/lib/pg-error";
+import { requireAdminSession } from "@/lib/auth";
 
 export async function GET(
   _request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   await connection();
+  const auth = await requireAdminSession();
+  if (!auth.ok) return auth.response;
   try {
     const { id } = await context.params;
     const idCliente = Number(id);

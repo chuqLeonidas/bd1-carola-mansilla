@@ -35,6 +35,9 @@ export async function fetchJson<T>(
   });
 
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && typeof window !== "undefined") {
+    window.dispatchEvent(new Event("auth:unauthorized"));
+  }
   if (!res.ok) {
     throw new DbApiError({
       error:

@@ -1,9 +1,12 @@
 import { NextResponse, connection } from "next/server";
 import { query } from "@/lib/db";
 import { pgErrorResponse } from "@/lib/pg-error";
+import { requireAdminSession } from "@/lib/auth";
 
 export async function GET() {
   await connection();
+  const auth = await requireAdminSession();
+  if (!auth.ok) return auth.response;
   try {
     const [paisesRes, ciudadesRes, zonasRes] = await Promise.all([
       query("SELECT id_pais, nombre FROM pais ORDER BY id_pais ASC"),
